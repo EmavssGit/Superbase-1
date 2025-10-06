@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Cargar Productos</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; }
+    input, textarea, select, button { width: 100%; margin: 8px 0; padding: 10px; }
+    button { background: #4CAF50; color: white; border: none; cursor: pointer; }
+    button:hover { background: #45a049; }
+  </style>
+</head>
+<body>
+  <h1>Panel de Administración</h1>
+  <form id="product-form">
+    <input type="text" id="nombre" placeholder="Nombre del producto" required>
+    <textarea id="descripcion" placeholder="Descripción"></textarea>
+    <input type="number" id="precio" placeholder="Precio" required>
+    <select id="categoria">
+      <option>Regaleria</option>
+      <option>Jugueteria</option>
+      <option>Bazar</option>
+      <option>Libreria</option>
+      <option>Limpieza e Higiene Personal</option>
+    </select>
+    <input type="file" id="imagen" accept="image/*">
+    <button type="submit">Cargar Producto</button>
+  </form>
+
+  <p id="msg"></p>
+
+  <script>
+    const SUPABASE_URL = "https://uvoqclrcfletxufcwdyg.supabase.co"; // 👈 pega aquí tu URL
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV2b3FjbHJjZmxldHh1ZmN3ZHlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk3Mzk2NDEsImV4cCI6MjA3NTMxNTY0MX0.vVi3TSkmJpOWkcO_sW3sp-i_IGUEhPAAOJAA3T7SAYo"; // 👈 pega aquí tu clave anon
+    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    document.getElementById("product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const nombre = document.getElementById("nombre").value;
+      const descripcion = document.getElementById("descripcion").value;
+      const precio = document.getElementById("precio").value;
+      const categoria = document.getElementById("categoria").value;
+      const imagenFile = document.getElementById("imagen").files[0];
+
+      let imagenUrl = null;
+      if (imagenFile) {
+        const { data, error } = await supabase.storage
+          .from("productos") // 👈 bucket llamado "productos"
+          .upload(`imagenes/${Date.now()}_${imagenFile.name}`, imagenFile);
+
+        if (error) {
+          document.getElementById("msg").innerText = "Error subiendo imagen: " + error.message;
+          return;
+        }
+        imagenUrl = `${SUPABASE_URL}/storage/v1/object/public/productos/${data.path}`;
+      }
+
+      const { error: insertError } = await supabase
+        .from("productos")
+        .insert([{ nombre, descripcion, precio, categoria, imagen_url: imagenUrl }]);
+
+      if (insertError) {
+        document.getElementById("msg").innerText = "Error al guardar: " + insertError.message;
+      } else {
+        document.getElementById("msg").innerText = "Producto cargado con éxito ✅";
+        document.getElementById("product-form").reset();
+      }
+    });
+  </script>
+</body>
+</html>

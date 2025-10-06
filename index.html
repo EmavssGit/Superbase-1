@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo de Productos</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .card { border: 1px solid #ddd; border-radius: 6px; padding: 12px; text-align: center; }
+    .card img { max-width: 100%; height: 150px; object-fit: cover; border-radius: 6px; }
+    select { margin-bottom: 20px; padding: 10px; width: 100%; }
+  </style>
+</head>
+<body>
+  <h1>Catálogo de Productos</h1>
+  <select id="filtro">
+    <option value="Todos">Todos</option>
+    <option value="Regaleria">Regaleria</option>
+    <option value="Jugueteria">Jugueteria</option>
+    <option value="Bazar">Bazar</option>
+    <option value="Libreria">Libreria</option>
+    <option value="Limpieza e Higiene Personal">Limpieza e Higiene Personal</option>
+  </select>
+
+  <div id="productos" class="grid"></div>
+
+  <script>
+    const SUPABASE_URL = "https://uvoqclrcfletxufcwdyg.supabase.co"; // 👈 pega aquí tu URL
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV2b3FjbHJjZmxldHh1ZmN3ZHlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk3Mzk2NDEsImV4cCI6MjA3NTMxNTY0MX0.vVi3TSkmJpOWkcO_sW3sp-i_IGUEhPAAOJAA3T7SAYo"; // 👈 pega aquí tu clave anon
+    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function cargarProductos(filtro = "Todos") {
+      let query = supabase.from("productos").select("*");
+      if (filtro !== "Todos") query = query.eq("categoria", filtro);
+
+      const { data, error } = await query;
+
+      if (error) {
+        document.getElementById("productos").innerHTML = "<p>Error al cargar productos</p>";
+        return;
+      }
+
+      document.getElementById("productos").innerHTML = data.map(p => `
+        <div class="card">
+          <img src="${p.imagen_url || "https://via.placeholder.com/150"}" alt="${p.nombre}">
+          <h3>${p.nombre}</h3>
+          <p>${p.descripcion || ""}</p>
+          <strong>$${p.precio}</strong><br>
+          <em>${p.categoria}</em>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("filtro").addEventListener("change", (e) => {
+      cargarProductos(e.target.value);
+    });
+
+    cargarProductos();
+  </script>
+</body>
+</html>
